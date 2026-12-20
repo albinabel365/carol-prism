@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Carol Prism Workshop</title>
+<style>
+  :root { --cream:#FBF7EE; --paper:#F4EFE3; --navy:#14305A; --blue:#2B5C9E; --lblue:#9DB3D6;
+          --rust:#C65D3B; --sand:#EBD7B0; --green:#3E8E7E; --purple:#7A5C99; --amber:#D49A2A; --grey:#7D7D7D; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--cream); color:var(--navy); font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding:18px 24px 6px; }
+  h1 { margin:0; font-size:26px; }
+  header p { margin:4px 0 0; color:var(--blue); }
+  .load { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 24px 12px; border-bottom:1px solid var(--sand); }
+  button { font:inherit; background:var(--navy); color:#fff; border:0; border-radius:6px; padding:6px 12px; cursor:pointer; }
+  button.alt { background:var(--paper); color:var(--navy); border:1px solid var(--sand); }
+  button:disabled { opacity:.45; cursor:default; }
+  #status { color:var(--grey); margin-left:6px; }
+  main { display:grid; grid-template-columns: 360px 1fr; gap:18px; padding:14px 24px 24px; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  .controls { display:flex; flex-direction:column; gap:10px; }
+  fieldset { border:1px solid var(--sand); border-left:6px solid var(--c, var(--navy)); border-radius:8px; background:var(--paper); margin:0; padding:8px 12px 10px; }
+  legend { font-weight:700; color:var(--c, var(--navy)); padding:0 4px; }
+  .hint { font-size:12.5px; color:#4a5a73; margin:0 0 6px; }
+  label.row { display:grid; grid-template-columns: 118px 1fr 70px; align-items:center; gap:6px; font-size:13.5px; margin:3px 0; }
+  label.row output { text-align:right; font-variant-numeric: tabular-nums; }
+  label.chk { display:flex; gap:6px; align-items:center; font-size:13.5px; margin:3px 0; }
+  input[type=range] { width:100%; accent-color: var(--navy); }
+  select { font:inherit; font-size:13px; width:100%; min-width:0; }
+  label.row > * { min-width:0; }
+  .controls { min-width:0; }
+  .presets { display:flex; flex-wrap:wrap; gap:5px; }
+  .presets button { padding:3px 8px; font-size:12.5px; }
+  .actions { display:flex; gap:8px; position:sticky; top:0; background:var(--cream); padding:6px 0; z-index:2; }
+  .views { display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .playbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .card { background:#fff8; border:1px solid var(--sand); border-radius:8px; padding:8px 10px; }
+  .card h3 { margin:0 0 4px; font-size:14px; }
+  canvas { width:100%; display:block; border-radius:4px; }
+  table.ears { border-collapse:collapse; width:100%; font-size:13.5px; font-variant-numeric: tabular-nums; }
+  table.ears td, table.ears th { padding:3px 8px; border-bottom:1px solid var(--sand); text-align:right; }
+  table.ears td:first-child, table.ears th:first-child { text-align:left; }
+  .legend-dot { display:inline-block; width:12px; height:4px; border-radius:2px; vertical-align:middle; margin:0 4px 0 10px; }
+  footer { padding:0 24px 30px; font-size:13px; color:#4a5a73; }
+  code { background:var(--paper); padding:0 3px; border-radius:3px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The Carol Prism Workshop</h1>
+  <p>Change a song in the <b>prism universe</b> (frequency, after the FFT). Hear what changes in the <b>sound universe</b> (time, after the inverse FFT).</p>
+</header>
+
+<div class="load">
+  <button id="loadStrip">Load the carol strip</button>
+  <button id="loadToy" class="alt">Load the toy carol</button>
+  <label class="alt" style="font-size:13.5px">or your own file: <input type="file" id="file" accept="audio/*"></label>
+  <span id="status">Nothing loaded yet.</span>
+</div>
+
+<main>
+  <div class="controls">
+    <div class="actions">
+      <button id="apply" disabled>Apply edits</button>
+      <button id="reset" class="alt">Reset all</button>
+    </div>
+    <fieldset style="--c:var(--navy)">
+      <legend>Presets: the 12 experiments</legend>
+      <div class="presets" id="presets"></div>
+    </fieldset>
+
+    <fieldset style="--c:var(--rust)">
+      <legend>The Bellringer · loudness</legend>
+      <p class="hint">Multiplies every bar by the same number.</p>
+      <label class="row">gain<input type="range" id="gain" min="-24" max="12" step="0.5" value="0"><output></output></label>
+    </fieldset>
+
+    <fieldset style="--c:var(--green)">
+      <legend>The Tailor · tone colour (EQ)</legend>
+      <p class="hint">Turns groups of bars up or down. Far left = delete them.</p>
+      <label class="row">low &lt; 300 Hz<input type="range" id="eqLow" min="-61" max="12" step="1" value="0"><output></output></label>
+      <label class="row">mid 300–2k<input type="range" id="eqMid" min="-61" max="12" step="1" value="0"><output></output></label>
+      <label class="row">high &gt; 2 kHz<input type="range" id="eqHigh" min="-61" max="12" step="1" value="0"><output></output></label>
+      <label class="row">delete below<input type="range" id="lowcut" min="0" max="2000" step="10" value="0"><output></output></label>
+      <label class="row">delete above<input type="range" id="highcut" min="200" max="11025" step="25" value="11025"><output></output></label>
+    </fieldset>
+
+    <fieldset style="--c:var(--blue)">
+      <legend>The Lamplighter · pitch</legend>
+      <p class="hint">Multiply every frequency (climb the ladder), or slide every bar by the same number of Hz (break the ladder).</p>
+      <label class="row">semitones<input type="range" id="semis" min="-12" max="12" step="1" value="0"><output></output></label>
+      <label class="row">method<select id="pitchMode"><option value="vocoder">keep tempo</option><option value="relabel">record player</option></select><span></span></label>
+      <label class="row">slide (Hz)<input type="range" id="slide" min="-300" max="300" step="10" value="0"><output></output></label>
+    </fieldset>
+
+    <fieldset style="--c:var(--navy)">
+      <legend>The Shadow · phase</legend>
+      <p class="hint">Leaves every bar's height alone and changes only its starting position.</p>
+      <label class="chk"><input type="checkbox" id="scramble"> scramble every phase (random)</label>
+      <label class="row">delay (s)<input type="range" id="delay" min="0" max="5" step="0.25" value="0"><output></output></label>
+      <label class="chk"><input type="checkbox" id="reverse"> flip every phase (complex conjugate)</label>
+    </fieldset>
+
+    <fieldset style="--c:var(--grey)">
+      <legend>The Furnace · hum</legend>
+      <label class="chk"><input type="checkbox" id="addHum"> add a 60 Hz mains hum (in time)</label>
+      <label class="chk"><input type="checkbox" id="notch"> delete the bars at 60 / 120 / 180 Hz (±1 Hz)</label>
+    </fieldset>
+
+    <fieldset style="--c:var(--purple)">
+      <legend>Keep only the strongest</legend>
+      <p class="hint">Many small prisms; keep only the loudest share of all bars (the idea behind compression).</p>
+      <label class="row">keep %<input type="range" id="keep" min="0" max="100" step="1" value="100"><output></output></label>
+    </fieldset>
+  </div>
+
+  <div class="views">
+    <div class="playbar">
+      <button id="playO" disabled>▶ Play original</button>
+      <button id="playE" disabled>▶ Play edited</button>
+      <button id="stop" class="alt">■ Stop</button>
+      <button id="dl" class="alt" disabled>Download edited (WAV)</button>
+      <span id="procinfo" style="color:var(--grey);font-size:13px"></span>
+    </div>
+    <div class="card">
+      <h3>The ears: measured back in the sound universe</h3>
+      <table class="ears" id="ears"><tr><th>ear</th><th>original</th><th>edited</th><th>change</th></tr></table>
+    </div>
+    <div class="card"><h3>Sound universe: air pressure over time <span class="legend-dot" style="background:var(--lblue)"></span>original <span class="legend-dot" style="background:var(--rust)"></span>edited</h3><canvas id="cvWave" height="150"></canvas></div>
+    <div class="card"><h3>Prism universe, whole song: strength of each pure tone (dB, log frequency) <span class="legend-dot" style="background:var(--navy)"></span>original <span class="legend-dot" style="background:var(--rust)"></span>edited</h3><canvas id="cvSpec" height="200"></canvas></div>
+    <div class="card"><h3>Both at once (spectrogram, 0–4 kHz): original</h3><canvas id="cvSgO" height="170"></canvas></div>
+    <div class="card"><h3>Both at once (spectrogram, 0–4 kHz): edited</h3><canvas id="cvSgE" height="170"></canvas></div>
+  </div>
+</main>
+
+<footer>
+  <p>Everything runs in your browser; nothing is uploaded. Audio is processed in mono at 22,050 samples per second.
+  The whole-song prism is one FFT of the entire clip (any length: a hand-written radix-2 FFT plus Bluestein's trick for lengths that are not powers of two).
+  The "many small prisms" are 2,048-sample windows with a 512-sample hop. Order of edits: hum → pitch (vocoder) → keep strongest → whole-song edits (gain, EQ, cuts, slide, notch, phases) → relabel.</p>
+  <p>Carol strip: "O Tannenbaum", U.S. Army Band "Pershing's Own", Wikimedia Commons, public domain. Code: MIT licence.</p>
+</footer>
+
+<script>
+"use strict";
+const SR = 22050;
+const $ = id => document.getElementById(id);
+
+// =====================  THE PRISM (FFT)  =====================
+function fftPow2(re, im, inverse) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {           // bit-reversal shuffle (even/odd split, all levels at once)
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  const sgn = inverse ? 1 : -1;
+  for (let len = 2; len <= n; len <<= 1) {       // butterflies, level by level
+    const ang = sgn * 2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), half = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < half; k++) {
+        const a = i + k, b = a + half;
+        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti;
+        re[a] += tr; im[a] += ti;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+}
+const blueCache = new Map();
+function bluestein(re, im, inverse) {           // any length n, via a power-of-two convolution
+  const n = re.length; let m = 1; while (m < 2 * n - 1) m <<= 1;
+  const key = n + (inverse ? "i" : "f");
+  let C = blueCache.get(key);
+  if (!C) {
+    const sgn = inverse ? 1 : -1, wr = new Float64Array(n), wi = new Float64Array(n);
+    for (let k = 0; k < n; k++) { const a = sgn * Math.PI * ((k * k) % (2 * n)) / n; wr[k] = Math.cos(a); wi[k] = Math.sin(a); }
+    const br = new Float64Array(m), bi = new Float64Array(m);
+    br[0] = wr[0]; bi[0] = -wi[0];
+    for (let k = 1; k < n; k++) { br[k] = br[m - k] = wr[k]; bi[k] = bi[m - k] = -wi[k]; }
+    fftPow2(br, bi, false);
+    C = { wr, wi, br, bi, m };
+    if (blueCache.size > 6) blueCache.clear();
+    blueCache.set(key, C);
+  }
+  const ar = new Float64Array(C.m), ai = new Float64Array(C.m);
+  for (let k = 0; k < n; k++) { ar[k] = re[k] * C.wr[k] - im[k] * C.wi[k]; ai[k] = re[k] * C.wi[k] + im[k] * C.wr[k]; }
+  fftPow2(ar, ai, false);
+  for (let k = 0; k < C.m; k++) { const r = ar[k] * C.br[k] - ai[k] * C.bi[k]; ai[k] = ar[k] * C.bi[k] + ai[k] * C.br[k]; ar[k] = r; }
+  fftPow2(ar, ai, true);
+  for (let k = 0; k < n; k++) {
+    const r = ar[k] / C.m, i = ai[k] / C.m;
+    re[k] = r * C.wr[k] - i * C.wi[k]; im[k] = r * C.wi[k] + i * C.wr[k];
+  }
+}
+function dft(re, im, inverse) { const n = re.length; if ((n & (n - 1)) === 0) fftPow2(re, im, inverse); else bluestein(re, im, inverse); }
+
+function toPrism(x) { const re = Float64Array.from(x), im = new Float64Array(x.length); dft(re, im, false); return { re, im, n: x.length }; }
+function hermitian(S) {                         // keep the song real: bar N-k mirrors bar k
+  const { re, im, n } = S; im[0] = 0; if (n % 2 === 0) im[n / 2] = 0;
+  for (let k = 1; k < Math.ceil(n / 2); k++) { re[n - k] = re[k]; im[n - k] = -im[k]; }
+}
+function fromPrism(S, scale = 1) {
+  const re = Float64Array.from(S.re), im = Float64Array.from(S.im); dft(re, im, true);
+  const out = new Float64Array(S.n); for (let i = 0; i < S.n; i++) out[i] = re[i] / S.n * scale; return out;
+}
+const hz = (k, n) => k * SR / n;
+
+// =====================  WHOLE-SONG EDITS  =====================
+function forHalf(S, fn) { const h = Math.floor(S.n / 2); for (let k = 0; k <= h; k++) fn(k, hz(k, S.n)); }
+function scaleBars(S, test, g) { forHalf(S, (k, f) => { if (test(f)) { S.re[k] *= g; S.im[k] *= g; } }); }
+function slideBars(S, delta) {
+  const h = Math.floor(S.n / 2), dk = Math.round(delta * S.n / SR);
+  const r = new Float64Array(h + 1), i = new Float64Array(h + 1);
+  for (let k = 0; k <= h; k++) { const s = k - dk; if (s >= 0 && s <= h) { r[k] = S.re[s]; i[k] = S.im[s]; } }
+  for (let k = 0; k <= h; k++) { S.re[k] = r[k]; S.im[k] = i[k]; }
+}
+function mulberry(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function scramblePhases(S, seed = 1) {
+  const rnd = mulberry(seed);
+  forHalf(S, k => { const m = Math.hypot(S.re[k], S.im[k]), p = (rnd() * 2 - 1) * Math.PI; S.re[k] = m * Math.cos(p); S.im[k] = m * Math.sin(p); });
+}
+function twistPhases(S, samples) {             // multiply bar k by e^(-2πi k s / N): a delay of s samples
+  forHalf(S, k => { const a = -2 * Math.PI * k * samples / S.n, c = Math.cos(a), s = Math.sin(a);
+    const r = S.re[k] * c - S.im[k] * s; S.im[k] = S.re[k] * s + S.im[k] * c; S.re[k] = r; });
+}
+function conjugate(S) { forHalf(S, k => { S.im[k] = -S.im[k]; }); }
+function relabel(S, ratio) {                   // same bars, shorter (or longer) clip: every frequency x ratio
+  const L = Math.max(16, Math.round(S.n / ratio)), hS = Math.floor(S.n / 2), hL = Math.floor(L / 2);
+  const T = { re: new Float64Array(L), im: new Float64Array(L), n: L };
+  for (let k = 0; k <= Math.min(hS, hL); k++) { T.re[k] = S.re[k]; T.im[k] = S.im[k]; }
+  hermitian(T); return fromPrism(T, L / S.n);
+}
+
+// =====================  MANY SMALL PRISMS (STFT)  =====================
+const NW = 2048, HOP = 512;
+const HANN = (() => { const w = new Float64Array(NW); for (let i = 0; i < NW; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / NW); return w; })();
+function stft(x, n = NW, hop = HOP, win = HANN) {
+  const pad = n / 2, L = x.length + 2 * pad, frames = 1 + Math.floor((L - n) / hop), bins = n / 2 + 1;
+  const re = new Float32Array(frames * bins), im = new Float32Array(frames * bins);
+  const fr = new Float64Array(n), fi = new Float64Array(n);
+  for (let t = 0; t < frames; t++) {
+    for (let i = 0; i < n; i++) { const j = t * hop + i - pad; fr[i] = (j >= 0 && j < x.length ? x[j] : 0) * win[i]; fi[i] = 0; }
+    fftPow2(fr, fi, false);
+    for (let k = 0; k < bins; k++) { re[t * bins + k] = fr[k]; im[t * bins + k] = fi[k]; }
+  }
+  return { re, im, frames, bins, n, hop };
+}
+function istft(Z, length) {
+  const { frames, bins, n, hop } = Z, pad = n / 2, L = (frames - 1) * hop + n;
+  const out = new Float64Array(L), wsum = new Float64Array(L), fr = new Float64Array(n), fi = new Float64Array(n);
+  for (let t = 0; t < frames; t++) {
+    for (let k = 0; k < bins; k++) { fr[k] = Z.re[t * bins + k]; fi[k] = Z.im[t * bins + k]; }
+    for (let k = 1; k < n / 2; k++) { fr[n - k] = fr[k]; fi[n - k] = -fi[k]; }
+    fi[0] = 0; fi[n / 2] = 0;
+    fftPow2(fr, fi, true);
+    for (let i = 0; i < n; i++) { out[t * hop + i] += fr[i] / n * HANN[i]; wsum[t * hop + i] += HANN[i] * HANN[i]; }
+  }
+  const len = length ?? (L - 2 * pad), y = new Float64Array(len);
+  for (let i = 0; i < len; i++) { const j = i + pad; y[i] = j < L && wsum[j] > 1e-8 ? out[j] / wsum[j] : 0; }
+  return y;
+}
+function pvStretch(Z, rate) {                  // phase vocoder: frames played `rate`x faster, pitch kept
+  const { bins, frames } = Z, steps = [];
+  for (let s = 0; s < frames - 1; s += rate) steps.push(s);
+  const re = new Float32Array(steps.length * bins), im = new Float32Array(steps.length * bins);
+  const phase = new Float64Array(bins), exp = new Float64Array(bins);
+  for (let k = 0; k < bins; k++) { exp[k] = 2 * Math.PI * Z.hop * k / Z.n; phase[k] = Math.atan2(Z.im[k], Z.re[k]); }
+  steps.forEach((s, t) => {
+    const a = Math.floor(s), fr = s - a;
+    for (let k = 0; k < bins; k++) {
+      const i0 = a * bins + k, i1 = (a + 1) * bins + k;
+      const m0 = Math.hypot(Z.re[i0], Z.im[i0]), m1 = Math.hypot(Z.re[i1], Z.im[i1]);
+      const m = (1 - fr) * m0 + fr * m1;
+      re[t * bins + k] = m * Math.cos(phase[k]); im[t * bins + k] = m * Math.sin(phase[k]);
+      let d = Math.atan2(Z.im[i1], Z.re[i1]) - Math.atan2(Z.im[i0], Z.re[i0]) - exp[k];
+      d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
+      phase[k] += exp[k] + d;
+    }
+  });
+  return { re, im, frames: steps.length, bins, n: Z.n, hop: Z.hop };
+}
+function pitchShiftPV(x, ratio) {
+  const long = istft(pvStretch(stft(x), 1 / ratio));
+  const S = toPrism(long);
+  return relabel(S, long.length / x.length).subarray(0, x.length);
+}
+function keepStrongest(x, frac) {
+  const Z = stft(x), N = Z.re.length, mags = new Float32Array(N);
+  for (let i = 0; i < N; i++) mags[i] = Math.hypot(Z.re[i], Z.im[i]);
+  const step = Math.max(1, Math.floor(N / 200000)), sample = [];
+  for (let i = 0; i < N; i += step) sample.push(mags[i]);
+  sample.sort((a, b) => a - b);
+  const thr = sample[Math.min(sample.length - 1, Math.floor((1 - frac) * sample.length))];
+  for (let i = 0; i < N; i++) if (mags[i] < thr) { Z.re[i] = 0; Z.im[i] = 0; }
+  return istft(Z, x.length);
+}
+function addHum(x) {
+  const y = Float64Array.from(x);
+  for (let i = 0; i < y.length; i++) { const t = i / SR; y[i] += 0.05 * Math.sin(2 * Math.PI * 60 * t) + 0.03 * Math.sin(2 * Math.PI * 120 * t) + 0.02 * Math.sin(2 * Math.PI * 180 * t); }
+  return y;
+}
+
+// =====================  THE PIPELINE  =====================
+const dB = v => Math.pow(10, v / 20);
+function processAudio(x, p) {
+  let y = Float64Array.from(x);
+  if (p.addHum) y = addHum(y);
+  const ratio = Math.pow(2, p.semis / 12);
+  if (p.semis !== 0 && p.pitchMode === "vocoder") y = pitchShiftPV(y, ratio);
+  if (p.keep < 100) y = keepStrongest(y, Math.max(p.keep, 0.1) / 100);
+  const S = toPrism(y);
+  if (p.gain !== 0) scaleBars(S, () => true, dB(p.gain));
+  const band = (v) => v <= -61 ? 0 : dB(v);
+  if (p.eqLow !== 0) scaleBars(S, f => f < 300, band(p.eqLow));
+  if (p.eqMid !== 0) scaleBars(S, f => f >= 300 && f <= 2000, band(p.eqMid));
+  if (p.eqHigh !== 0) scaleBars(S, f => f > 2000, band(p.eqHigh));
+  if (p.lowcut > 0) scaleBars(S, f => f < p.lowcut, 0);
+  if (p.highcut < SR / 2) scaleBars(S, f => f > p.highcut, 0);
+  if (p.slide !== 0) slideBars(S, p.slide);
+  if (p.notch) scaleBars(S, f => [60, 120, 180].some(h => Math.abs(f - h) <= 1), 0);
+  if (p.scramble) scramblePhases(S, 7);
+  if (p.delay > 0) twistPhases(S, p.delay * SR);
+  if (p.reverse) conjugate(S);
+  hermitian(S);
+  if (p.semis !== 0 && p.pitchMode === "relabel") return relabel(S, ratio);
+  return fromPrism(S);
+}
+
+// =====================  THE EARS  =====================
+function loudness(x) { let s = 0; for (const v of x) s += v * v; return 10 * Math.log10(s / x.length + 1e-24); }
+function brightness(x) {
+  const S = toPrism(x); let a = 0, b = 0;
+  forHalf(S, (k, f) => { const p = S.re[k] ** 2 + S.im[k] ** 2; a += f * p; b += p; });
+  return { value: a / b, S };
+}
+const W1024 = (() => { const w = new Float64Array(1024); for (let i = 0; i < 1024; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / 1024); return w; })();
+function onsetEnv(x) {
+  // 46 ms windows, 11.6 ms hop, scaled by 1/sum(window): the same ear as the Python lab
+  const Z = stft(x, 1024, 256, W1024), sc = 1 / 512;
+  for (let i = 0; i < Z.re.length; i++) { Z.re[i] *= sc; Z.im[i] *= sc; }
+  const { frames, bins } = Z, env = new Float64Array(frames - 1);
+  let prev = new Float64Array(bins);
+  for (let k = 0; k < bins; k++) prev[k] = Math.log1p(Math.hypot(Z.re[k], Z.im[k]) * 100);
+  for (let t = 1; t < frames; t++) {
+    let s = 0;
+    for (let k = 0; k < bins; k++) { const m = Math.log1p(Math.hypot(Z.re[t * bins + k], Z.im[t * bins + k]) * 100); s += Math.max(m - prev[k], 0); prev[k] = m; }
+    env[t - 1] = s;
+  }
+  return env;
+}
+function corr(a, b) {
+  const n = Math.min(a.length, b.length); let ma = 0, mb = 0;
+  for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n;
+  let sab = 0, saa = 0, sbb = 0;
+  for (let i = 0; i < n; i++) { const u = a[i] - ma, v = b[i] - mb; sab += u * v; saa += u * u; sbb += v * v; }
+  return sab / Math.sqrt(saa * sbb + 1e-30);
+}
+const W4096 = (() => { const w = new Float64Array(4096); for (let i = 0; i < 4096; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / 4096); return w; })();
+function chroma(x) {
+  const Z = stft(x, 4096, 1024, W4096), { frames, bins } = Z, C = new Float64Array(frames * 12);
+  const pc = new Int8Array(bins).fill(-1);
+  for (let k = 1; k < bins; k++) { const f = k * SR / 4096; if (f >= 100 && f <= 4000) pc[k] = ((Math.round(12 * Math.log2(f / 440)) % 12) + 12) % 12; }
+  for (let t = 0; t < frames; t++) {
+    for (let k = 0; k < bins; k++) if (pc[k] >= 0) C[t * 12 + pc[k]] += Z.re[t * bins + k] ** 2 + Z.im[t * bins + k] ** 2;
+    let s = 0; for (let c = 0; c < 12; c++) { C[t * 12 + c] = Math.sqrt(C[t * 12 + c]); s += C[t * 12 + c]; }
+    for (let c = 0; c < 12; c++) C[t * 12 + c] /= s + 1e-12;
+  }
+  return { C, frames };
+}
+function chromaShift(a, b) {
+  const same = a.frames === b.frames, n = Math.min(a.frames, b.frames);
+  let best = -2, bs = 0;
+  for (let s = 0; s < 12; s++) {
+    let r;
+    if (same) {
+      const u = new Float64Array(n * 12), v = new Float64Array(n * 12);
+      for (let t = 0; t < n; t++) for (let c = 0; c < 12; c++) { u[t * 12 + c] = a.C[t * 12 + c]; v[t * 12 + c] = b.C[t * 12 + (c + s) % 12]; }
+      r = corr(u, v);
+    } else {
+      const u = new Float64Array(12), v = new Float64Array(12);
+      for (let t = 0; t < a.frames; t++) for (let c = 0; c < 12; c++) u[c] += a.C[t * 12 + c];
+      for (let t = 0; t < b.frames; t++) for (let c = 0; c < 12; c++) v[c] += b.C[t * 12 + (c + s) % 12];
+      r = corr(u, v);
+    }
+    if (r > best) { best = r; bs = s; }
+  }
+  return { semis: bs <= 6 ? bs : bs - 12, match: best };
+}
+function earsOf(x) {
+  const Z = stft(x), b = brightness(x);
+  return { loud: loudness(x), bright: b.value, S: b.S, onset: onsetEnv(x), Z, chroma: chroma(x), dur: x.length / SR };
+}
+
+// =====================  DRAWING  =====================
+const COLORS = { cream: "#FBF7EE", navy: "#14305A", lblue: "#9DB3D6", rust: "#C65D3B", grey: "#7D7D7D" };
+function fitCanvas(cv) { const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = Math.max(300, r.width * d); cv.height = parseInt(cv.getAttribute("height")) * d; const g = cv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); return g; }
+function drawWave(cv, a, b) {
+  const g = fitCanvas(cv), W = cv.width, H = cv.height; g.fillStyle = COLORS.cream; g.fillRect(0, 0, W, H);
+  const Tmax = Math.max(a.length, b ? b.length : 0);
+  const plot = (x, col, y0, h) => {
+    g.fillStyle = col;
+    const per = Tmax / W;
+    for (let px = 0; px < W; px++) {
+      const i0 = Math.floor(px * per), i1 = Math.min(x.length, Math.floor((px + 1) * per));
+      if (i0 >= x.length) break;
+      let lo = 1, hi = -1; for (let i = i0; i < i1; i++) { if (x[i] < lo) lo = x[i]; if (x[i] > hi) hi = x[i]; }
+      g.fillRect(px, y0 - hi * h, 1, Math.max(1, (hi - lo) * h));
+    }
+  };
+  plot(a, COLORS.lblue, H * 0.27, H * 0.24);
+  if (b) plot(b, COLORS.rust, H * 0.75, H * 0.24);
+  g.fillStyle = COLORS.navy; g.font = `${12 * (devicePixelRatio || 1)}px system-ui`;
+  g.fillText(`${(Tmax / SR).toFixed(1)} s`, W - 50 * (devicePixelRatio || 1), H - 6);
+}
+function drawSpectrum(cv, SA, SB) {
+  const g = fitCanvas(cv), W = cv.width, H = cv.height, d = devicePixelRatio || 1; g.fillStyle = COLORS.cream; g.fillRect(0, 0, W, H);
+  const fmin = 40, fmax = SR / 2, lo = -110, hi = -30, padL = 34 * d, padB = 18 * d;
+  const curve = (S) => {
+    const out = new Float64Array(W - padL);
+    for (let px = 0; px < out.length; px++) {
+      const f0 = fmin * Math.pow(fmax / fmin, px / out.length), f1 = fmin * Math.pow(fmax / fmin, (px + 1) / out.length);
+      const k0 = Math.floor(f0 * S.n / SR), k1 = Math.max(k0 + 1, Math.ceil(f1 * S.n / SR));
+      let s = 0; for (let k = k0; k < k1; k++) s += S.re[k] ** 2 + S.im[k] ** 2;
+      out[px] = 10 * Math.log10(s / (k1 - k0) / (S.n * S.n) + 1e-30);
+    }
+    const sm = new Float64Array(out.length);
+    for (let i = 0; i < out.length; i++) { let s = 0, c = 0; for (let j = -3; j <= 3; j++) if (out[i + j] !== undefined) { s += out[i + j]; c++; } sm[i] = s / c; }
+    return sm;
+  };
+  const y = v => (H - padB) * (1 - (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo));
+  g.strokeStyle = "#EBD7B0"; g.fillStyle = COLORS.navy; g.font = `${11 * d}px system-ui`;
+  [50, 100, 200, 500, 1000, 2000, 5000, 10000].forEach(f => { const x = padL + (W - padL) * Math.log(f / fmin) / Math.log(fmax / fmin); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H - padB); g.stroke(); g.fillText(f >= 1000 ? f / 1000 + "k" : f, x - 8 * d, H - 4 * d); });
+  [-100, -80, -60, -40].forEach(v => g.fillText(v, 2 * d, y(v) + 4 * d));
+  const line = (c, col, w) => { g.strokeStyle = col; g.lineWidth = w * d; g.beginPath(); c.forEach((v, i) => i ? g.lineTo(padL + i, y(v)) : g.moveTo(padL + i, y(v))); g.stroke(); };
+  line(curve(SA), COLORS.navy, 2.2);
+  if (SB) line(curve(SB), COLORS.rust, 1.4);
+  g.lineWidth = 1;
+}
+function cmap(v) { // 0..1 cream -> blue -> navy
+  const stops = [[251, 247, 238], [157, 179, 214], [43, 92, 158], [20, 48, 90], [11, 26, 51]];
+  const p = Math.min(0.9999, Math.max(0, v)) * (stops.length - 1), i = Math.floor(p), f = p - i;
+  return stops[i].map((c, j) => c + (stops[i + 1][j] - c) * f);
+}
+function drawSpectrogram(cv, Z, Tmax) {
+  const g = fitCanvas(cv), W = cv.width, H = cv.height;
+  const kmax = Math.floor(4000 * Z.n / SR), cols = Math.max(1, Math.round(Z.frames * (Z.frames * Z.hop / (Tmax || Z.frames * Z.hop))));
+  const img = g.createImageData(Z.frames, kmax);
+  let mx = -1e9; const D = new Float32Array(Z.frames * kmax);
+  for (let t = 0; t < Z.frames; t++) for (let k = 0; k < kmax; k++) { const v = 20 * Math.log10(Math.hypot(Z.re[t * Z.bins + k], Z.im[t * Z.bins + k]) + 1e-9); D[k * Z.frames + t] = v; if (v > mx) mx = v; }
+  for (let k = 0; k < kmax; k++) for (let t = 0; t < Z.frames; t++) {
+    const c = cmap((D[k * Z.frames + t] - mx + 70) / 70), o = ((kmax - 1 - k) * Z.frames + t) * 4;
+    img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+  }
+  const off = document.createElement("canvas"); off.width = Z.frames; off.height = kmax; off.getContext("2d").putImageData(img, 0, 0);
+  g.fillStyle = COLORS.cream; g.fillRect(0, 0, W, H);
+  const frac = (Z.frames * Z.hop) / (Tmax || Z.frames * Z.hop);
+  g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, W * Math.min(1, frac), H);
+}
+
+// =====================  STATE & UI  =====================
+let orig = null, edited = null, eO = null, eE = null, audioCtx = null, src = null, label = "";
+const CONTROLS = ["gain", "eqLow", "eqMid", "eqHigh", "lowcut", "highcut", "semis", "slide", "delay", "keep"];
+const CHECKS = ["scramble", "reverse", "addHum", "notch"];
+const DEFAULTS = { gain: 0, eqLow: 0, eqMid: 0, eqHigh: 0, lowcut: 0, highcut: 11025, semis: 0, slide: 0, delay: 0, keep: 100, pitchMode: "vocoder", scramble: false, reverse: false, addHum: false, notch: false };
+function fmt(id, v) {
+  if (id.startsWith("eq")) return v <= -61 ? "delete" : `${v > 0 ? "+" : ""}${v} dB`;
+  if (id === "gain") return `${v > 0 ? "+" : ""}${v} dB`;
+  if (id === "lowcut") return v == 0 ? "off" : `${v} Hz`;
+  if (id === "highcut") return v >= 11025 ? "off" : `${v} Hz`;
+  if (id === "semis") return `${v > 0 ? "+" : ""}${v}`;
+  if (id === "slide") return `${v > 0 ? "+" : ""}${v} Hz`;
+  if (id === "delay") return `${v} s`;
+  if (id === "keep") return `${v}%`;
+  return v;
+}
+function syncOutputs() { CONTROLS.forEach(id => { const el = $(id); el.nextElementSibling.textContent = fmt(id, +el.value); }); }
+function readParams() { const p = {}; CONTROLS.forEach(id => p[id] = +$(id).value); CHECKS.forEach(id => p[id] = $(id).checked); p.pitchMode = $("pitchMode").value; return p; }
+function setParams(p) { const q = { ...DEFAULTS, ...p }; CONTROLS.forEach(id => $(id).value = q[id]); CHECKS.forEach(id => $(id).checked = q[id]); $("pitchMode").value = q.pitchMode; syncOutputs(); }
+CONTROLS.forEach(id => $(id).addEventListener("input", syncOutputs));
+
+const PRESETS = [
+  ["P1 half volume", { gain: -6 }], ["P2 delete > 1 kHz", { highcut: 1000 }], ["P3 delete < 300 Hz", { lowcut: 300 }],
+  ["P4 no fundamental*", { lowcut: 470 }], ["P5 relabel +2", { semis: 2, pitchMode: "relabel" }], ["P6 vocoder +2", { semis: 2 }],
+  ["P7 slide +100 Hz", { slide: 100 }], ["P8 scramble phase", { scramble: true }], ["P9 delay 1 s", { delay: 1 }],
+  ["P10 reverse", { reverse: true }], ["P11a add hum", { addHum: true }], ["P11b hum + notch", { addHum: true, notch: true }],
+  ["P12 keep 5%", { keep: 5 }], ["P12 keep 1%", { keep: 1 }],
+];
+PRESETS.forEach(([name, p]) => { const b = document.createElement("button"); b.className = "alt"; b.textContent = name; b.title = name.includes("*") ? "For the toy carol: every fundamental is below 470 Hz and every second rung is above 520 Hz, so this deletes the bottom rung of every note" : "";
+  b.onclick = () => { setParams(p); apply(); }; $("presets").appendChild(b); });
+$("reset").onclick = () => { setParams({}); if (orig) apply(); };
+
+function setStatus(t) { $("status").textContent = t; }
+function busy(on) { ["apply", "playO", "playE", "dl"].forEach(id => $(id).disabled = on || !orig); }
+
+async function decode(arrayBuf) {
+  const ctx = new OfflineAudioContext(1, 1, SR);
+  const buf = await ctx.decodeAudioData(arrayBuf);
+  const n = buf.length, x = new Float64Array(n);
+  for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / buf.numberOfChannels; }
+  const maxLen = 60 * SR;
+  return n > maxLen ? x.subarray(0, maxLen) : x;
+}
+function toyCarol() {
+  const NOTE = { C4: 261.63, E4: 329.63, F4: 349.23, G4: 392, A4: 440, Bb4: 466.16 };
+  const MEL = [["C4", 1], ["F4", .75], ["F4", .25], ["F4", 1.5], ["G4", .5], ["A4", .75], ["A4", .25], ["A4", 1.5], ["A4", .5], ["G4", .5], ["A4", .5], ["Bb4", 1], ["E4", 1], ["G4", 1], ["F4", 2]];
+  const out = [new Float64Array(Math.floor(.25 * SR))];
+  for (const [nm, b] of MEL) {
+    const n = Math.floor(b * .5 * SR), y = new Float64Array(n), a = Math.floor(.02 * SR), r = Math.min(Math.floor(.12 * SR), n >> 1);
+    for (let i = 0; i < n; i++) {
+      const t = i / SR; let s = 0; for (let k = 1; k <= 8; k++) s += Math.sin(2 * Math.PI * NOTE[nm] * k * t) / k;
+      let e = 1; if (i < a) e = i / a; if (i >= n - r) e = ((n - i) / r) ** 2;
+      y[i] = s * e * Math.exp(-1.2 * t);
+    }
+    out.push(y);
+  }
+  out.push(new Float64Array(Math.floor(.4 * SR)));
+  const L = out.reduce((s, a) => s + a.length, 0), x = new Float64Array(L); let o = 0; let mx = 0;
+  for (const a of out) { x.set(a, o); o += a.length; }
+  for (const v of x) mx = Math.max(mx, Math.abs(v)); for (let i = 0; i < L; i++) x[i] *= .3 / mx;
+  return x;
+}
+function loadSignal(x, name) {
+  orig = x; label = name; eO = earsOf(orig); edited = null; eE = null;
+  setStatus(`${name}: ${(x.length / SR).toFixed(1)} s loaded.`);
+  busy(false); apply();
+}
+$("loadToy").onclick = () => loadSignal(toyCarol(), "Toy carol");
+$("loadStrip").onclick = async () => {
+  setStatus("Loading the carol strip…");
+  try {
+    const r = await fetch("../audio/strip/carol_strip.mp3"); if (!r.ok) throw new Error(r.status);
+    loadSignal(await decode(await r.arrayBuffer()), "Carol strip");
+  } catch (e) {
+    setStatus("Couldn't fetch the strip (opening the page from disk blocks this). Use 'your own file' with audio/strip/carol_strip.mp3, or the toy carol.");
+  }
+};
+$("file").onchange = async (ev) => { const f = ev.target.files[0]; if (!f) return; setStatus("Decoding…"); try { loadSignal(await decode(await f.arrayBuffer()), f.name); } catch (e) { setStatus("Could not decode that file."); } };
+
+function apply() {
+  if (!orig) return;
+  busy(true); $("procinfo").textContent = "working…";
+  setTimeout(() => {
+    const t0 = performance.now();
+    edited = processAudio(orig, readParams());
+    eE = earsOf(edited);
+    $("procinfo").textContent = `processed in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+    render(); busy(false);
+  }, 30);
+}
+$("apply").onclick = apply;
+
+function render() {
+  const rows = [];
+  const d = (a, b, u, p = 1) => `${(b - a) >= 0 ? "+" : ""}${(b - a).toFixed(p)} ${u}`;
+  rows.push(["loudness", `${eO.loud.toFixed(1)} dB`, `${eE.loud.toFixed(1)} dB`, d(eO.loud, eE.loud, "dB", 2)]);
+  rows.push(["brightness (centroid)", `${eO.bright.toFixed(0)} Hz`, `${eE.bright.toFixed(0)} Hz`, `${((eE.bright / eO.bright - 1) * 100).toFixed(1)} %`]);
+  const cs = chromaShift(eO.chroma, eE.chroma);
+  rows.push(["melody shift (chroma)", "0", `${cs.semis > 0 ? "+" : ""}${cs.semis} semitones`, `match ${cs.match.toFixed(2)}`]);
+  rows.push(["rhythm match (onsets)", "1.00", corr(eO.onset, eE.onset).toFixed(2), ""]);
+  rows.push(["duration", `${eO.dur.toFixed(2)} s`, `${eE.dur.toFixed(2)} s`, d(eO.dur, eE.dur, "s", 2)]);
+  $("ears").innerHTML = "<tr><th>ear</th><th>original</th><th>edited</th><th>change</th></tr>" + rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
+  drawWave($("cvWave"), orig, edited);
+  drawSpectrum($("cvSpec"), eO.S, eE.S);
+  const T = Math.max(orig.length, edited.length);
+  drawSpectrogram($("cvSgO"), eO.Z, T); drawSpectrogram($("cvSgE"), eE.Z, T);
+}
+window.addEventListener("resize", () => { if (eE) render(); });
+
+function play(x) {
+  stop();
+  audioCtx = audioCtx || new AudioContext();
+  let mx = 0; for (const v of x) mx = Math.max(mx, Math.abs(v));
+  const g = mx > 0.99 ? 0.95 / mx : 1;
+  const buf = audioCtx.createBuffer(1, x.length, SR), d = buf.getChannelData(0);
+  for (let i = 0; i < x.length; i++) d[i] = x[i] * g;
+  src = audioCtx.createBufferSource(); src.buffer = buf; src.connect(audioCtx.destination); src.start();
+}
+function stop() { if (src) { try { src.stop(); } catch (e) {} src = null; } }
+$("playO").onclick = () => play(orig);
+$("playE").onclick = () => play(edited);
+$("stop").onclick = stop;
+$("dl").onclick = () => {
+  const x = edited, n = x.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  let mx = 0; for (const s of x) mx = Math.max(mx, Math.abs(s)); const g = mx > 0.99 ? 0.95 / mx : 1;
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i] * g)) * 32767, true);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buf], { type: "audio/wav" })); a.download = "edited.wav"; a.click();
+};
+
+setParams({});
+// auto-load: ?auto=strip or ?auto=toy (used for screenshots); otherwise wait for a click
+const auto = new URLSearchParams(location.search).get("auto");
+if (auto === "toy") $("loadToy").click();
+if (auto === "strip") $("loadStrip").click();
+const pre = new URLSearchParams(location.search).get("preset");
+if (pre) { const P = PRESETS.find(p => p[0].startsWith(pre + " ")); if (P) { setParams(P[1]); setTimeout(apply, 50); } }
+</script>
+</body>
+</html>

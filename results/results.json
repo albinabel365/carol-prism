@@ -1,0 +1,183 @@
+{
+  "base": {
+    "loudness_db": -18.05953463103417,
+    "brightness_hz": 754.5249656815047,
+    "pitch_shift_semitones": 0.0,
+    "shape_match": 0.9999999999999999,
+    "rhythm_match": 1.0,
+    "duration_s": 20.0
+  },
+  "edits": {
+    "p01_gain_half": {
+      "loudness_db": -24.080134544244324,
+      "brightness_hz": 754.5249656815046,
+      "pitch_shift_semitones": 0.0,
+      "shape_match": 1.0,
+      "rhythm_match": 0.9977806733809517,
+      "duration_s": 20.0
+    },
+    "p02_lowpass_1000": {
+      "loudness_db": -18.98077900618782,
+      "brightness_hz": 508.14261255566606,
+      "pitch_shift_semitones": -3.8,
+      "shape_match": 0.8614643238278572,
+      "rhythm_match": 0.8378189396415154,
+      "duration_s": 20.0
+    },
+    "p03_highpass_300": {
+      "loudness_db": -18.796055333840286,
+      "brightness_hz": 856.8110797242559,
+      "pitch_shift_semitones": 6.0,
+      "shape_match": 0.10890826961521902,
+      "rhythm_match": 0.9933985861772284,
+      "duration_s": 20.0
+    },
+    "p05_relabel_up2": {
+      "loudness_db": -18.05953463365775,
+      "brightness_hz": 846.92526852904,
+      "pitch_shift_semitones": 2.0,
+      "shape_match": 0.9997648449632958,
+      "rhythm_match": 0.5644806280344977,
+      "duration_s": 17.81798185941043
+    },
+    "p06_pitch_up2": {
+      "loudness_db": -21.252165733951948,
+      "brightness_hz": 838.4036868538163,
+      "pitch_shift_semitones": 2.0,
+      "shape_match": 0.9968239500437577,
+      "rhythm_match": 0.9437338900600086,
+      "duration_s": 20.0
+    },
+    "p07_shift_100hz": {
+      "loudness_db": -18.0595346268374,
+      "brightness_hz": 854.5249651691302,
+      "pitch_shift_semitones": 4.3,
+      "shape_match": 0.7223590125567233,
+      "rhythm_match": 0.9964711564253049,
+      "duration_s": 20.0
+    },
+    "p08_scramble_phase": {
+      "loudness_db": -18.05953463103417,
+      "brightness_hz": 754.5249656815047,
+      "pitch_shift_semitones": 0.0,
+      "shape_match": 0.9946029139682728,
+      "rhythm_match": 0.029260186108359305,
+      "duration_s": 20.0
+    },
+    "p09_delay_1s": {
+      "loudness_db": -18.05953463103417,
+      "brightness_hz": 754.5249656815047,
+      "pitch_shift_semitones": 0.0,
+      "shape_match": 0.9999934209182337,
+      "rhythm_match": 0.5193103563179644,
+      "duration_s": 20.0,
+      "lag_s": 1.0,
+      "mag_rel_diff": 4.574325177150921e-16
+    },
+    "p10_conjugate": {
+      "loudness_db": -18.05953463103417,
+      "brightness_hz": 754.5249656815047,
+      "pitch_shift_semitones": 0.0,
+      "shape_match": 0.9999950510774929,
+      "rhythm_match": -0.019607051235693753,
+      "duration_s": 20.0,
+      "corr_with_reversed": 0.9999999999999998
+    },
+    "p11b_hum_notched": {
+      "loudness_db": -18.06479968027045,
+      "brightness_hz": 755.249292571264,
+      "pitch_shift_semitones": 0.0,
+      "shape_match": 0.9999056688422583,
+      "rhythm_match": 0.9997609116014136,
+      "duration_s": 20.0,
+      "snr_with_hum_db": 9.152929359368073,
+      "snr_after_notch_db": 29.1664510030363
+    },
+    "p12a_keep5pct": {
+      "loudness_db": -18.170896747342905,
+      "brightness_hz": 720.6345891145471,
+      "pitch_shift_semitones": 0.0,
+      "shape_match": 0.980412162656414,
+      "rhythm_match": 0.9761801885688126,
+      "duration_s": 20.0
+    },
+    "p12b_keep0p5pct": {
+      "loudness_db": -20.552516109252068,
+      "brightness_hz": 580.7314850760976,
+      "pitch_shift_semitones": 0.3,
+      "shape_match": 0.9443614171061282,
+      "rhythm_match": 0.8286817255349881,
+      "duration_s": 20.0
+    }
+  },
+  "toy": {
+    "p04_frames_same_pitch": 0.9982014388489209,
+    "p04_n_frames": 556,
+    "p04_fundamental_amplitude_left": 3.4257390266938524e-05,
+    "harmonicity_original": 0.8932627741882485,
+    "harmonicity_shift100": 0.6363585503253757,
+    "harmonicity_pitch_up2": 0.917359253683513
+  },
+  "scorecard": [
+    [
+      "P1 gain x0.5",
+      "held",
+      "loudness -6.02 dB, brightness -0.00%, rhythm 0.998, pitch +0.0"
+    ],
+    [
+      "P2 delete > 1 kHz",
+      "FAILED",
+      "brightness -32.7%, pitch -3.8, rhythm 0.84, loudness -0.92 dB"
+    ],
+    [
+      "P3 delete < 300 Hz",
+      "FAILED",
+      "pitch +6.0, brightness +13.6%, loudness -0.74 dB"
+    ],
+    [
+      "P4 toy: no fundamental",
+      "held",
+      "99.8% of 556 frames same pitch; fundamental amplitude left 0.0%"
+    ],
+    [
+      "P5 relabel x1.1225",
+      "held",
+      "pitch +2.0 st, duration 17.82 s (from 20.00)"
+    ],
+    [
+      "P6 phase vocoder x1.1225",
+      "held",
+      "pitch +2.0 st, duration 20.00 s, rhythm 0.94, shape 0.997"
+    ],
+    [
+      "P7 slide +100 Hz",
+      "FAILED",
+      "shape 0.722 vs 0.997 (P6); toy harmonicity 0.89 -> 0.64"
+    ],
+    [
+      "P8 scramble phase",
+      "held",
+      "loudness +0.000 dB, brightness +0.00%, rhythm 0.029"
+    ],
+    [
+      "P9 phase twist = delay",
+      "held",
+      "lag 1.0000 s, magnitude diff 4.6e-16"
+    ],
+    [
+      "P10 conjugate = reverse",
+      "held",
+      "corr 1.000000"
+    ],
+    [
+      "P11 hum notch",
+      "FAILED",
+      "SNR 9.2 dB -> 29.2 dB"
+    ],
+    [
+      "P12 keep strongest 5% / 0.5%",
+      "FAILED",
+      "5%: rhythm 0.98, shape 0.980; 0.5%: rhythm 0.83, shape 0.944, pitch +0.3"
+    ]
+  ]
+}

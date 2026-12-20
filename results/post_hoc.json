@@ -1,0 +1,41 @@
+{
+  "chroma": {
+    "p01_gain_half": {
+      "semitones": 0,
+      "match": 1.0
+    },
+    "p02_lowpass_1000": {
+      "semitones": 0,
+      "match": 0.9297701943199098
+    },
+    "p03_highpass_300": {
+      "semitones": 0,
+      "match": 0.8027999511386008
+    },
+    "p05_relabel_up2": {
+      "semitones": 2,
+      "match": 0.9098961574550831
+    },
+    "p06_pitch_up2": {
+      "semitones": 2,
+      "match": 0.8965279950113156
+    },
+    "p07_shift_100hz": {
+      "semitones": 3,
+      "match": 0.3610882584345256
+    },
+    "p08_scramble_phase": {
+      "semitones": 0,
+      "match": 0.17218624155272858
+    },
+    "p12a_keep5pct": {
+      "semitones": 0,
+      "match": 0.9141132871165981
+    },
+    "p12b_keep0p5pct": {
+      "semitones": 0,
+      "match": 0.7833955996099208
+    }
+  },
+  "p11_snr_notch_on_clean_db": 29.166451003036297
+}

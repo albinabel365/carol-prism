@@ -1,0 +1,17 @@
+{
+  "L01": "p03_highpass_300",
+  "L02": "p01_gain_half",
+  "L03": "p07_toy_shift_100hz",
+  "L04": "p04_toy_no_fundamental",
+  "L05": "p12a_keep5pct",
+  "L06": "p02_lowpass_1000",
+  "L07": "p11b_hum_notched",
+  "L08": "p12b_keep0p5pct",
+  "L09": "p05_relabel_up2",
+  "L10": "p09_delay_1s",
+  "L11": "p08_scramble_phase",
+  "L12": "p06_pitch_up2",
+  "L13": "p07_shift_100hz",
+  "L14": "p06_toy_pitch_up2",
+  "L15": "p10_conjugate"
+}
